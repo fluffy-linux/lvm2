@@ -34,6 +34,7 @@
 #include <ctype.h>
 #include <math.h>
 #include <float.h>
+#include <glob.h>
 
 static const char _config_source_names[][24] = {
 	[CONFIG_UNDEFINED] = "undefined",
@@ -2391,6 +2392,26 @@ int load_profile(struct cmd_context *cmd, struct profile *profile) {
 		log_error("LVM_SYSTEM_DIR or profile name too long");
 		return 0;
 	}
+
+#ifdef PACKAGE_PROFILE_DIRS
+	/* The administrator's has no such profile: a package's. */
+	if (!path_exists(profile_path)) {
+		glob_t g;
+
+		if (dm_snprintf(profile_path, sizeof(profile_path), "%s/%s.profile",
+				PACKAGE_PROFILE_DIRS, profile->name) < 0) {
+			log_error("Profile name too long");
+			return 0;
+		}
+		if (!glob(profile_path, GLOB_PATHS, NULL, &g) &&
+		    !dm_strncpy(profile_path, g.gl_pathv[0], sizeof(profile_path))) {
+			log_error("Profile path too long");
+			globfree(&g);
+			return 0;
+		}
+		globfree(&g);
+	}
+#endif
 
 	if (!(profile->cft = config_file_open_and_read(profile_path, profile->source, cmd)))
 		return 0;
