@@ -4144,7 +4144,7 @@ static int _shared_fs_can_resize(struct logical_volume *lv)
 	struct mntent *m;
 	int ret = 0;
 
-	if (!(f = setmntent("/etc/mtab", "r")))
+	if (!(f = setmntent("/proc/mounts", "r")))
 		return 0;
 
 	while ((m = getmntent(f))) {

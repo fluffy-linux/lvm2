@@ -125,7 +125,7 @@ static int _fs_get_mnt(struct fs_info *fsi, dev_t devt)
 	 * /proc/swaps instead. We don't need it at this moment though,
 	 * but if we do once, read the /proc/swaps here if fsi->fstype == "swap".
 	 */
-	if (!(fme = setmntent("/etc/mtab", "r")))
+	if (!(fme = setmntent("/proc/mounts", "r")))
 		return_0;
 
 	while ((me = getmntent(fme))) {
@@ -395,7 +395,7 @@ int fs_mount_state_is_misnamed(struct cmd_context *cmd, struct logical_volume *l
 	 * causing fs resizing tools to fail.
 	 */
 
-	if (!(fme = setmntent("/etc/mtab", "r")))
+	if (!(fme = setmntent("/proc/mounts", "r")))
 		return_0;
 
 	while ((me = getmntent(fme))) {

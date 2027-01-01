@@ -6319,7 +6319,7 @@ int get_rootvg_dev_uuid(struct cmd_context *cmd, char **dm_uuid_out)
 	struct mntent *me;
 	int found = 0;
 
-	if (!(fme = setmntent("/etc/mtab", "r")))
+	if (!(fme = setmntent("/proc/mounts", "r")))
 		return_0;
 
 	while ((me = getmntent(fme))) {
