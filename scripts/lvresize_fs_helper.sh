@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/sw/bash/bin/bash
 #
 # Copyright (C) 2022-2025 Red Hat, Inc. All rights reserved.
 #
