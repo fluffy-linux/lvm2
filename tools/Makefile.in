@@ -70,6 +70,7 @@ SOURCES =\
 
 SOURCES2 =\
 	lvm.c \
+	lvm-shell.c \
 	lvm2cmd-static.c \
 	lvm2cmd.c \
 	lvmcmdlib.c \
@@ -85,6 +86,12 @@ INSTALL_LVM_TARGETS = install_tools_dynamic
 INSTALL_DMSETUP_TARGETS =
 INSTALL_CMDLIB_TARGETS = install_cmdlib_dynamic install_cmdlib_include
 
+# The shell, which alone needs readline, lvm opens as a library.
+ifneq (,@READLINE_LIBS@@EDITLINE_LIBS@)
+  TARGETS += liblvm-shell.$(LIB_SUFFIX)
+  INSTALL_LVM_TARGETS += install_shell
+endif
+
 ifeq ("@STATIC_LINK@", "yes")
   TARGETS += lvm.static
   INSTALL_LVM_TARGETS += install_tools_static
@@ -96,7 +103,7 @@ INCLUDES = -I$(top_builddir)/tools
 
 CLEAN_TARGETS = liblvm2cmd.$(LIB_SUFFIX) $(TARGETS_DM) \
 	liblvm2cmd.$(LIB_SUFFIX).$(LIB_VERSION) lvm-static.o \
-	liblvm2cmd-static.a lvm.static lvm-static.d \
+	liblvm2cmd-static.a liblvm-shell.$(LIB_SUFFIX) lvm.static lvm-static.d \
 	$(LDDEPS) .exported_symbols_generated cmds.h \
 	command-lines-input.h command-count.h
 
@@ -125,7 +132,12 @@ CFLAGS_lvm.o += $(EXTRA_EXEC_CFLAGS)
 lvm: $(OBJECTS) lvm.o $(LVMINTERNAL_LIBS)
 	$(SHOW) "    [CC] $@"
 	$(Q) $(CC) $(CFLAGS) $(LDFLAGS) $(EXTRA_EXEC_LDFLAGS) $(ELDFLAGS) \
-		-o $@ $+ $(LVMLIBS)
+		-rdynamic -o $@ $+ $(LVMLIBS)
+
+liblvm-shell.$(LIB_SUFFIX): lvm-shell.o
+	$(SHOW) "    [CC] $@"
+	$(Q) $(CC) -shared -Wl,-soname,$@ $(CFLAGS) $(LDFLAGS) -o $@ $< \
+		$(READLINE_LIBS) $(EDITLINE_LIBS)
 
 man-generator: man-generator.o
 	$(SHOW) "    [CC] $@"
@@ -188,6 +200,7 @@ $(SOURCES:%.c=%.o) $(SOURCES2:%.c=%.o): command-lines-input.h command-count.h
 lvm.cflow lvm.xref lvm.tree lvm.xref: command-lines-input.h command-count.h
 
 .PHONY: install_cmdlib_dynamic install_cmdlib_static install_cmdlib_include \
+	install_shell \
 	install_tools_dynamic install_tools_static
 
 install_cmdlib_include: $(srcdir)/lvm2cmd.h
@@ -203,6 +216,10 @@ install_cmdlib_dynamic: liblvm2cmd.$(LIB_SUFFIX)
 install_cmdlib_static: liblvm2cmd-static.a
 	$(SHOW) "    [INSTALL] $<"
 	$(Q) $(INSTALL_DATA) -D $< $(usrlibdir)/liblvm2cmd.a
+
+install_shell: liblvm-shell.$(LIB_SUFFIX)
+	$(SHOW) "    [INSTALL] $<"
+	$(Q) $(INSTALL_PROGRAM) -D $< $(libdir)/$(<F)
 
 install_tools_dynamic: lvm .commands
 	$(SHOW) "    [INSTALL] $<"
